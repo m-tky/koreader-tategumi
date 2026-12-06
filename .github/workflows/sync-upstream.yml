@@ -84,10 +84,15 @@ jobs:
           # The sync PAT is scoped for repository contents so it can push
           # upstream workflow changes. Use the job token for Issues API calls.
           GH_TOKEN: ${{ github.token }}
+          UNRESOLVED: ${{ steps.merge.outputs.unresolved }}
         run: |
-          gh issue create \
-            --title "Upstream sync requires resolution ($(date -u +%F))" \
-            --body "The automatic candidate could not resolve these conflicts after retaining the fork-owned pins:\n\n\`\`\`text\n${{ steps.merge.outputs.unresolved }}\n\`\`\`"
+          title="Upstream sync requires resolution ($(date -u +%F))"
+          body="$(printf '%s\n\n```text\n%s\n```\n' \
+            'The automatic candidate could not resolve these conflicts after retaining the fork-owned pins:' \
+            "$UNRESOLVED")"
+          printf '## %s\n\n%s\n' "$title" "$body" >> "$GITHUB_STEP_SUMMARY"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/issues" \
+            -f title="$title" -f body="$body" --jq .html_url
 
       - name: Push candidate and create or update pull request
         if: steps.merge.outputs.unresolved == ''

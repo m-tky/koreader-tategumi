@@ -137,6 +137,7 @@ describe("Reader auto page direction", function()
         local view = {
             inverse_reading_order = false,
             ui = { doc_settings = config },
+            footer = { maybeUpdateFooter = function() end },
             refresh_calls = 0,
             refreshPageTurnInput = function(self)
                 self.refresh_calls = self.refresh_calls + 1

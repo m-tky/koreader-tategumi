@@ -372,6 +372,8 @@ function FocusManager:onPhysicalKeyboardConnected()
 end
 
 function FocusManager:onPhysicalKeyboardDisconnected()
+    -- Run the Class method to restore touch input if it was temporarily disabled due to DPad presence.
+    InputContainer.onPhysicalKeyboardDisconnected(self)
     local prev_key_events = KEY_EVENTS
     populateEventMappings()
 
@@ -549,6 +551,8 @@ function FocusManager:_sendGestureEventToFocusedWidget(gesture)
         UIManager:sendEvent(Event:new("Gesture", {
             ges = gesture,
             pos = point,
+            -- Lets this event through InputContainer:_onGestureFiltered when touch input is disabled
+            from_focus_navigation = true,
         }))
         return true
     end
@@ -656,6 +660,5 @@ function FocusManager:getFocusableWidgetXY(widget)
         end
     end
 end
-
 
 return FocusManager

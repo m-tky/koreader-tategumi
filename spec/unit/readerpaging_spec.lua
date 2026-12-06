@@ -64,6 +64,24 @@ describe("Readerpaging module", function()
             assert.is_truthy(require("util").arrayContains(next_keys, expected_next))
             assert.is_truthy(require("util").arrayContains(prev_keys, expected_prev))
         end)
+
+        it("should restore the viewport when leaving skim mode on the same page", function()
+            readerui:handleEvent(Event:new("SetScrollMode", false))
+            readerui.zooming:setZoomMode("content")
+            local view = readerui.view
+            local x, y = view.visible_area.x, view.visible_area.y
+            local w, h = view.visible_area.w, view.visible_area.h
+
+            paging:enterSkimMode()
+            assert.is.truthy(paging.skim_backup)
+
+            paging:exitSkimMode()
+            assert.is_nil(paging.skim_backup)
+            assert.is.same(x, view.visible_area.x)
+            assert.is.same(y, view.visible_area.y)
+            assert.is.same(w, view.visible_area.w)
+            assert.is.same(h, view.visible_area.h)
+        end)
     end)
 
     describe("Scroll mode", function()

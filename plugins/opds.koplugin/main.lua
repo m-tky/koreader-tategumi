@@ -37,6 +37,10 @@ local OPDS = WidgetContainer:extend{
             url = "https://bookserver.archive.org/",
         },
         {
+            title = "Fireside Folio",
+            url = "https://firesidefolio.com/opds/catalog/v2",
+        },
+        {
             title = "textos.info (Spanish)",
             url = "https://www.textos.info/catalogo.atom",
         },
@@ -69,7 +73,7 @@ function OPDS:onDispatcherRegisterActions()
         {category="none", event="ShowOPDSCatalog", title=_("OPDS Catalog"), filemanager=true,})
     Dispatcher:registerAction("opds_sync_all_catalogs",
         {category="none", event="SyncAllOPDSCatalogs", arg=false, title=_("Sync all OPDS catalogs"), filemanager=true,})
-    Dispatcher:registerAction("opds_sync_all_catalogs",
+    Dispatcher:registerAction("opds_force_sync_all_catalogs",
         {category="none", event="SyncAllOPDSCatalogs", arg=true, title=_("Force sync all OPDS catalogs"), filemanager=true,})
 end
 

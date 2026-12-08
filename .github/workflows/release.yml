@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           submodules: recursive
       - name: Load every platform C definition with LuaJIT
         run: |
@@ -44,367 +44,48 @@ jobs:
       - name: Check OTA archive conversion
         run: python3 .github/scripts/test-ota-assets.py
 
-  kindle:
-    name: Kindle
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kokindle:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: kindle
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=kindle
-      - name: Package
-        run: make TARGET=kindle update
-      - name: Rename for release
-        run: |
-          cp koreader-kindle-*.zip koreader-kindle-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kindle
-          if-no-files-found: error
-          path: koreader-kindle-latest-stable.zip
-
-  kindlehf:
-    name: Kindle (HF)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kokindle:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: kindlehf
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=kindlehf
-      - name: Package
-        run: make TARGET=kindlehf update
-      - name: Rename for release
-        run: |
-          cp koreader-kindlehf-*.zip koreader-kindlehf-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kindlehf
-          if-no-files-found: error
-          path: koreader-kindlehf-latest-stable.zip
-
-  kindlepw2:
-    name: Kindle (PW2/non-HF)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kokindle:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: kindlepw2
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=kindlepw2
-      - name: Package
-        run: make TARGET=kindlepw2 update
-      - name: Rename for release
-        run: |
-          cp koreader-kindlepw2-*.zip koreader-kindlepw2-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kindlepw2
-          if-no-files-found: error
-          path: koreader-kindlepw2-latest-stable.zip
-
-  kobo:
-    name: Kobo
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kokobo:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: kobo
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=kobo
-      - name: Package
-        run: make TARGET=kobo update
-      - name: Rename for release
-        run: |
-          cp koreader-kobo-*.zip koreader-kobo-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kobo
-          if-no-files-found: error
-          path: koreader-kobo-latest-stable.zip
-
-  pocketbook:
-    name: PocketBook
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kopb:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: pocketbook
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=pocketbook
-      - name: Package
-        run: make TARGET=pocketbook update
-      - name: Rename for release
-        run: |
-          cp koreader-pocketbook-*.zip koreader-pocketbook-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pocketbook
-          if-no-files-found: error
-          path: koreader-pocketbook-latest-stable.zip
-
-  pocketbookhf:
-    name: PocketBook (HF)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kopb:2.1.0-22.04
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: pocketbookhf
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=pocketbookhf
-      - name: Package
-        run: make TARGET=pocketbookhf update
-      - name: Rename for release
-        run: |
-          cp koreader-pocketbookhf-*.zip koreader-pocketbookhf-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pocketbookhf
-          if-no-files-found: error
-          path: koreader-pocketbookhf-latest-stable.zip
-
-  cervantes:
-    name: Cervantes
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/kocervantes:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: cervantes
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=cervantes
-      - name: Package
-        run: make TARGET=cervantes update
-      - name: Rename for release
-        run: |
-          cp koreader-cervantes-*.zip koreader-cervantes-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: cervantes
-          if-no-files-found: error
-          path: koreader-cervantes-latest-stable.zip
-
-  remarkable:
-    name: reMarkable (armhf)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/koremarkable:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: remarkable
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=remarkable
-      - name: Package
-        run: make TARGET=remarkable update
-      - name: Rename for release
-        run: |
-          cp koreader-remarkable-*.zip koreader-remarkable-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: remarkable
-          if-no-files-found: error
-          path: koreader-remarkable-latest-stable.zip
-
-  remarkable-aarch64:
-    name: reMarkable (aarch64)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/koremarkable:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: remarkable-aarch64
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=remarkable-aarch64
-      - name: Package
-        run: make TARGET=remarkable-aarch64 update
-      - name: Rename for release
-        run: |
-          cp koreader-remarkable-aarch64-*.zip koreader-remarkable-aarch64-latest-stable.zip
-      - uses: actions/upload-artifact@v4
-        with:
-          name: remarkable-aarch64
-          if-no-files-found: error
-          path: koreader-remarkable-aarch64-latest-stable.zip
-
-  android-arm:
-    name: Android (ARM)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/koandroid:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: android
-      ANDROID_ARCH: arm
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=android
-      - name: Package
-        run: make TARGET=android update
-      - name: Sign APK
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
-          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -1)
-          "${APKSIGNER}" sign \
-            --ks /tmp/release.keystore \
-            --ks-pass "pass:${{ secrets.ANDROID_STORE_PASSWORD }}" \
-            --key-pass "pass:${{ secrets.ANDROID_KEY_PASSWORD }}" \
-            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
-            koreader-android-*.apk
-          rm -f /tmp/release.keystore
-      - name: Rename for release
-        run: cp koreader-android-*.apk koreader-android-latest-stable.apk 2>/dev/null || \
-             cp koreader-android-*.zip koreader-android-latest-stable.zip 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-arm
-          path: koreader-android-latest-stable.*
-
-  android-arm64:
-    name: Android (ARM64)
-    runs-on: ubuntu-latest
-    container:
-      image: koreader/koandroid:latest
-    env:
-      BASH_ENV: /home/ko/.bashrc
-      TARGET: android
-      ANDROID_ARCH: arm64
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-          fetch-depth: 0
-      - name: Fetch submodules
-        run: make fetchthirdparty
-      - name: Build
-        run: make TARGET=android ANDROID_ARCH=arm64
-      - name: Package
-        run: make TARGET=android ANDROID_ARCH=arm64 update
-      - name: Sign APK
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > /tmp/release.keystore
-          APKSIGNER=$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -1)
-          "${APKSIGNER}" sign \
-            --ks /tmp/release.keystore \
-            --ks-pass "pass:${{ secrets.ANDROID_STORE_PASSWORD }}" \
-            --key-pass "pass:${{ secrets.ANDROID_KEY_PASSWORD }}" \
-            --ks-key-alias "${{ secrets.ANDROID_KEY_ALIAS }}" \
-            koreader-android-*.apk
-          rm -f /tmp/release.keystore
-      - name: Rename for release
-        run: cp koreader-android-arm64-*.apk koreader-android-arm64-latest-stable.apk || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android-arm64
-          path: koreader-android-arm64-latest-stable.apk
+  build:
+    name: Build distribution packages
+    uses: ./.github/workflows/build.yml
+    with:
+      jobs: distribution
+      artifacts: true
+      ffi_cdecls_check: true
+      distribution_channel: stable
+      distribution_version: ${{ inputs.tag || github.ref_name }}
+      source_ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || '' }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
   release:
     name: Create Release
-    needs: [ffi-cdefs, kindle, kindlehf, kindlepw2, kobo, pocketbook, pocketbookhf, cervantes, remarkable, remarkable-aarch64, android-arm, android-arm64]
+    needs: [ffi-cdefs, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           fetch-depth: 0
 
       - name: Fetch kotasync source
         run: git submodule update --init --recursive base
 
-      - name: Determine tag
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "RELEASE_TAG=${{ github.event.inputs.tag }}" >> $GITHUB_ENV
-          else
-            echo "RELEASE_TAG=${GITHUB_REF#refs/tags/}" >> $GITHUB_ENV
-          fi
-
       - uses: actions/download-artifact@v4
         with:
           path: artifacts/
 
-      - name: Convert ZIPs to OTA archives
+      - name: Install publishing tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y p7zip-full
-          bash .github/scripts/convert-ota-assets.sh artifacts stable "$RELEASE_TAG"
+          sudo apt-get install -y p7zip-full zsync meson
+
+      - name: Convert ZIPs to OTA archives
+        run: bash .github/scripts/convert-ota-assets.sh artifacts stable "$RELEASE_TAG"
 
       - name: Create OTA aliases and versioned copies
         run: |
@@ -443,7 +124,6 @@ jobs:
           # zsyncmake input = versioned .targz → Filename header = versioned name
           # OTA manager reads Filename to extract version (v2026.05 pattern).
           # zsync2 downloads: getOTAServer() + Filename = releases/.../koreader-X-v2026.05.targz
-          sudo apt-get update -qq && sudo apt-get install -y zsync
           TAG=$RELEASE_TAG
           shopt -s globstar
           for f in artifacts/**/*-"$TAG".targz; do
@@ -463,7 +143,6 @@ jobs:
         run: |
           # kotasync shares KOReader's third-party build setup, which requires
           # Meson even though the resulting AppRun is only used for manifests.
-          sudo apt-get update -qq && sudo apt-get install -y meson
           make -C base/kotasync appdir
           echo "KOTASYNC=$(find "$PWD/base/kotasync/build" -path '*/AppDir/AppRun' -type f -print -quit)" >> "$GITHUB_ENV"
 
@@ -496,7 +175,7 @@ jobs:
             echo "TAG_NOTES<<$DELIM"
             git for-each-ref "refs/tags/$RELEASE_TAG" --format='%(contents)' 2>/dev/null || true
             echo "$DELIM"
-          } >> $GITHUB_ENV
+          } >> "$GITHUB_ENV"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

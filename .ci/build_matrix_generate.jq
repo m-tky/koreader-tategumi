@@ -38,7 +38,11 @@ def cached:
     | select(.id | match($s2.filters))
     #| debug
     # …updating optional fields…
-    | .cache_id = (.cache // .id)
+    | .cache_id = ((.cache // .id) + (
+        if .image and (.id | match($s2.sets.distribution)) then
+            "-" + (.image | gsub("[/:@]"; "_"))
+        else "" end
+      ))
     | .cache_key_build = cache_key(.cache_id; "build"; $cache_key_build)
     | .cache_key_ccache_exact = cache_key(.cache_id; "ccache"; $cache_key_build)
     | .cache_key_ccache_partial = cache_key(.cache_id; "ccache"; "")

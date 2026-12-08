@@ -29,6 +29,11 @@ declare -a default_env=(
 if [[ "${matrix[target]}" == 'macos' ]]; then
     default_env+=(MACOSX_DEPLOYMENT_TARGET="${matrix[macosx_deployment_target]}")
 fi
+if [[ -n "${DISTRIBUTION_CHANNEL:-}${DISTRIBUTION_VERSION:-}" ]]; then
+    [[ "${DISTRIBUTION_CHANNEL}" =~ ^(nightly|stable)$ && "${DISTRIBUTION_VERSION}" =~ ^v[0-9][A-Za-z0-9._-]*$ ]] ||
+        die 'Distribution packaging requires a nightly or stable channel and a valid version'
+    default_env+=(RELEASE_TAG="${DISTRIBUTION_VERSION}")
+fi
 declare -a job_env="(${default_env[*]@Q} ${matrix[env]})"
 # Export it now so things like `$CLICOLOR_FORCE` are available.
 run export "${job_env[@]}"

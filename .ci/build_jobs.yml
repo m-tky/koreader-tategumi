@@ -12,6 +12,12 @@ release: &RELEASE [
   remarkable.*,
 ]
 
+# Keep the existing Nightly / Stable device set and OTA aliases.
+distribution: [
+  android-arm, android-arm64, cervantes, kindle, kindlehf, kindlepw2, kobo,
+  pocketbook, pocketbookhf, remarkable, remarkable-aarch64,
+]
+
 pull_request: &PR [
   # emulator
   emu-.*,

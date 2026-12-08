@@ -19,6 +19,18 @@ on:
         default: false
         required: false
         type: boolean
+      source_ref:
+        description: 'Source ref for a manually selected Stable tag'
+        default: ''
+        type: string
+      distribution_channel:
+        description: 'Fork artifact channel (nightly or stable)'
+        default: ''
+        type: string
+      distribution_version:
+        description: 'Version to embed in the distribution packages'
+        default: ''
+        type: string
       cache_epoch:
         description: 'Cache keys prefix'
         default: 'acai9ooN'
@@ -42,6 +54,15 @@ on:
         default: false
         required: false
         type: boolean
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_STORE_PASSWORD:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
   workflow_dispatch:
     inputs: *INPUTS
 
@@ -58,21 +79,37 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ inputs.source_ref }}
           clean: false
           fetch-depth: 1
           show-progress: false
           sparse-checkout: .ci
       - name: Checkout base
         run: git submodule update --depth 1 --init base
+      - name: Checkout current CI tools for an older source tag
+        if: inputs.source_ref != ''
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-source
+          sparse-checkout: .ci
       - name: Generate outputs
         id: generate
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_INPUTS: ${{ toJSON(inputs) }}
+          CACHE_REF: ${{ inputs.source_ref || (github.ref_type == 'branch' && github.ref) || 'master' }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
+          CI_TOOL_DIR: ${{ inputs.source_ref != '' && '.workflow-source/.ci' || '.ci' }}
         run: |
-          set -o noglob
-          ./.ci/build_matrix_generate.sh '${{ toJSON(inputs) }}' ${{ github.ref_type == 'branch' && github.ref || 'master' }} ${{ github.base_ref }}
+          if [[ -n "$SOURCE_REF" ]]; then
+            echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+          "./$CI_TOOL_DIR/build_matrix_generate.sh" "$BUILD_INPUTS" "$CACHE_REF" "$BASE_REF"
     outputs:
       jobs: ${{ steps.generate.outputs.jobs }}
+      source_sha: ${{ steps.generate.outputs.source_sha }}
 
   emulator:
     needs: prepare
@@ -85,6 +122,7 @@ jobs:
       cache_epoch: ${{ inputs.cache_epoch }}
       fail_fast: ${{ inputs.fail_fast || true }}
       jobs: ${{ fromJSON(needs.prepare.outputs.jobs).emulator }}
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
 
   platform:
     needs: [prepare, emulator]
@@ -98,5 +136,13 @@ jobs:
       cache_epoch: ${{ inputs.cache_epoch }}
       fail_fast: ${{ inputs.fail_fast }}
       jobs: ${{ fromJSON(needs.prepare.outputs.jobs).platform }}
+      source_sha: ${{ needs.prepare.outputs.source_sha }}
+      distribution_channel: ${{ inputs.distribution_channel }}
+      distribution_version: ${{ inputs.distribution_version }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
 
 # vim: foldmethod=marker foldlevel=0

@@ -21,12 +21,19 @@ printf '%s\n' "${GITHUB_ACTIONS:+::group::}${ANSI_GREEN}build cache key:${ANSI_R
 # Fetch matching caches.
 cache_epoch="$(jq --raw-output .cache_epoch <<<"${inputs}")"
 caches=
+declare -A seen_refs=()
 for ref in "$@"; do
     [[ -n "${ref}" ]] || continue
     [[ "${ref}" = refs/* ]] || ref="refs/heads/${ref}"
-    caches+="$(run gh api -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2026-03-10' "/repos/{owner}/{repo}/actions/caches?per_page=100&key=${cache_epoch}-build&ref=${ref}")"
+    [[ -z "${seen_refs[${ref}]:-}" ]] || continue
+    seen_refs[${ref}]=1
+    # Keys start with epoch + target, not epoch + "build".
+    caches+="$(run gh api --paginate --method GET -H 'Accept: application/vnd.github+json' \
+        -H 'X-GitHub-Api-Version: 2026-03-10' '/repos/{owner}/{repo}/actions/caches' \
+        -f per_page=100 -f "key=${cache_epoch}-" -f "ref=${ref}" --jq '.actions_caches[]')"$'\n'
 done
-caches="$(run jq --compact-output --slurp '[.[] | .actions_caches] | flatten | unique' <<<"${caches}")"
+caches="$(run jq --compact-output --slurp --arg suffix "-build-${cache_key_build}" \
+    'map(select(.key | endswith($suffix))) | unique_by(.key)' <<<"${caches}")"
 printf '%s\n' "${caches}" >'caches.json'
 printf '%s\n' "${GITHUB_ACTIONS:+::group::}${ANSI_GREEN}caches:${ANSI_RESET} $(jq length caches.json)"
 jq --color-output . caches.json

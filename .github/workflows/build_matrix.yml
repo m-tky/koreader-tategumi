@@ -17,6 +17,24 @@ on:
       jobs:
         required: true
         type: string
+      source_sha:
+        default: ''
+        type: string
+      distribution_channel:
+        default: ''
+        type: string
+      distribution_version:
+        default: ''
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_STORE_PASSWORD:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
 
 jobs:
 
@@ -48,6 +66,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
+          ref: ${{ inputs.source_sha }}
           clean: false
           fetch-depth: 0
           fetch-tags: true
@@ -58,6 +77,14 @@ jobs:
         # NOTE: can't use contexts here…
         shell: bash
         run: git submodule update --depth 1 --init --jobs 4 --recursive
+
+      - name: Checkout current CI tools for an older source tag
+        if: inputs.source_sha != ''
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .workflow-source
+          sparse-checkout: .ci
 
       # }}}
 
@@ -124,7 +151,13 @@ jobs:
 
       - name: Setup build environment
         shell: bash
-        run: ./.ci/build_environment_setup.sh '${{ toJSON(matrix) }}'
+        env:
+          BUILD_JOB: ${{ toJSON(matrix) }}
+          CI_TOOL_DIR: ${{ inputs.source_sha != '' && '.workflow-source/.ci' || '.ci' }}
+          DISTRIBUTION_CHANNEL: ${{ inputs.distribution_channel }}
+          DISTRIBUTION_VERSION: ${{ inputs.distribution_version }}
+        run: |
+          "./$CI_TOOL_DIR/build_environment_setup.sh" "$BUILD_JOB"
 
       # }}}
 
@@ -272,8 +305,20 @@ jobs:
       # Generate & upload artifacts. {{{
 
       - name: Update translations
-        if: matrix.artifacts
+        if: matrix.artifacts && inputs.distribution_channel == ''
         run: make po mo
+
+      - name: Cache Gradle downloads
+        if: matrix.artifacts && startsWith(matrix.id, 'android-')
+        uses: actions/cache@v6.1.0
+        with:
+          # The CI container mounts the runner's home as its Gradle user home.
+          path: |
+            ~/.gradle/caches/modules-2
+            !~/.gradle/caches/modules-2/**/*.lock
+            !~/.gradle/caches/modules-2/**/gc.properties
+            ~/.gradle/wrapper/dists
+          key: android-gradle-v1-${{ hashFiles('platform/android/luajit-launcher/**/*.gradle*', 'platform/android/luajit-launcher/**/gradle.properties', 'platform/android/luajit-launcher/**/gradle-wrapper.properties', 'platform/android/luajit-launcher/gradle/**/*.toml') }}
 
       - name: Generate artifacts
         if: matrix.artifacts
@@ -281,8 +326,58 @@ jobs:
         # symlinks (e.g. `data/dict`) to trip 7zip during artifact generation…
         run: make --assume-old=all skeleton update
 
+      - name: Name distribution artifact
+        if: matrix.artifacts && inputs.distribution_channel != ''
+        id: distribution
+        shell: bash
+        env:
+          DEVICE: ${{ matrix.id }}
+          CHANNEL: ${{ inputs.distribution_channel }}
+        run: |
+          case "$DEVICE" in
+            android-arm)   source=android-arm; model=android; ext=apk ;;
+            android-arm64) source=android-arm64; model=android-arm64; ext=apk ;;
+            *)             source=$DEVICE; model=$DEVICE; ext=zip ;;
+          esac
+          artifact="koreader-$model-latest-$CHANNEL.$ext"
+          mv -- "koreader-$source-$RELEASE_TAG.$ext" "$artifact"
+          echo "path=$artifact" >> "$GITHUB_OUTPUT"
+
+      - name: Sign Android distribution APK
+        if: matrix.artifacts && inputs.distribution_channel != '' && startsWith(matrix.id, 'android-')
+        shell: bash
+        env:
+          APK: ${{ steps.distribution.outputs.path }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          docker exec --interactive --user "$(id -u):$(id -g)" \
+            --env ANDROID_KEYSTORE_BASE64 --env ANDROID_STORE_PASSWORD \
+            --env ANDROID_KEY_PASSWORD --env ANDROID_KEY_ALIAS \
+            kontainer bash -euo pipefail -s -- "$APK" <<'SIGN'
+          keystore=$(mktemp)
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$apksigner" sign --ks "$keystore" \
+            --ks-pass env:ANDROID_STORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" "$1"
+          "$apksigner" verify "$1"
+          SIGN
+
+      - name: Upload distribution artifact
+        if: steps.distribution.outputs.path != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.id }}
+          if-no-files-found: error
+          compression-level: 0
+          path: ${{ steps.distribution.outputs.path }}
+
       - name: Upload artifacts
-        if: matrix.artifacts
+        if: matrix.artifacts && inputs.distribution_channel == ''
         uses: $/.github/actions/upload-artifacts
         with:
           patterns: |

@@ -1,0 +1,79 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: KOReader\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-09 21:11+0800\n"
+"PO-Revision-Date: 2026-05-06 06:26+0000\n"
+"Last-Translator: UDP <udp@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Chinese (Traditional Han script) <https://hosted.weblate.org/projects/koreader/koreader/zh_Hant/>\n"
+"Language: zh_TW\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 5.17.1\n"
+""
+
+#: frontend/apps/reader/modules/readertypeset.lua:144
+msgid "Vertical reading may not work well with books styled specifically for horizontal reading."
+msgstr "直排閱讀可能不適用於專為橫排設計樣式的書籍。"
+
+#: frontend/apps/reader/modules/readertypeset.lua:498
+msgid "Vertical reading"
+msgstr "直排閱讀"
+
+#: frontend/apps/reader/modules/readertypeset.lua:503
+msgid "Read vertically from right to left. Books styled for horizontal reading may not lay out as expected."
+msgstr "由右至左直排閱讀。專為橫排設計樣式的書籍版面配置可能不符預期。"
+
+#: frontend/apps/reader/modules/readerfont.lua:68
+msgid "Diagnose vertical font"
+msgstr "診斷直排字型"
+
+#: frontend/apps/reader/modules/readerfont.lua:170
+msgid "Vertical font diagnosis"
+msgstr "直排字型診斷"
+
+#: frontend/apps/reader/modules/readerfont.lua:172
+msgid "Selected font: %1"
+msgstr "所選字型：%1"
+
+#: frontend/apps/reader/modules/readerfont.lua:178
+msgid "The selected font could not be inspected."
+msgstr "無法檢查所選字型。"
+
+#: frontend/apps/reader/modules/readerfont.lua:181
+msgid "Vertical metrics: available."
+msgstr "直排度量：可用。"
+
+#: frontend/apps/reader/modules/readerfont.lua:183
+msgid "Vertical metrics: not available."
+msgstr "直排度量：未提供。"
+
+#: frontend/apps/reader/modules/readerfont.lua:185
+msgid "Vertical metrics could not be inspected."
+msgstr "無法檢查直排度量。"
+
+#: frontend/apps/reader/modules/readerfont.lua:189
+msgid "Vertical glyph forms: available."
+msgstr "直排字形：可用。"
+
+#: frontend/apps/reader/modules/readerfont.lua:191
+msgid "Vertical glyph forms: not available."
+msgstr "直排字形：未提供。"
+
+#: frontend/apps/reader/modules/readerfont.lua:193
+msgid "Vertical glyph forms could not be inspected."
+msgstr "無法檢查直排字形。"
+
+#: frontend/apps/reader/modules/readerfont.lua:195
+msgid "Vertical glyph forms: partially available."
+msgstr "直排字形：部分可用。"
+
+#: frontend/apps/reader/modules/readerfont.lua:201
+msgid "This font can still be used. If punctuation or brackets look incorrect, try another font."
+msgstr "此字型仍可使用。若標點符號或括號顯示異常，請嘗試其他字型。"
+
+#: frontend/apps/reader/modules/readerfont.lua:208
+msgid "The book provides embedded fonts. This diagnosis covers the selected font; text may still use a different font."
+msgstr "此書內嵌字型。本診斷僅針對所選字型，內文可能仍會使用其他字型。"

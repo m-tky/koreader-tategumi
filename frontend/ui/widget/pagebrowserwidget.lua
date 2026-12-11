@@ -44,11 +44,13 @@ local PageBrowserWidget = FocusManager:extend{
 }
 
 function PageBrowserWidget:init()
+    -- Fork: the rows follow the document direction, but the widget's own chrome (header,
+    -- toolbar, page labels) stays in the normal UI direction. Set before anything lays out.
+    local ui_mirrored = BD.mirroredUILayout()
+    self.content_mirrored = self.ui.view:shouldInvertPageProgression() and not ui_mirrored
+        or ui_mirrored
     self.layout = {}
-    self.build_focus_layout = Device:hasDPad() and Device:useDPadAsActionKeys()
-    if self.ui.view:shouldInvertPageProgression() then
-        BD.invert()
-    end
+    self.build_focus_layout = not Device:isTouchDevice() and Device:hasDPad() and Device:useDPadAsActionKeys()
 
     -- Compute non-settings-dependant sizes and options
     self.dimen = Geom:new{
@@ -355,7 +357,7 @@ function PageBrowserWidget:updateLayout()
         elseif self.thumbnails_pagenums == 2 then -- for all thumnbnails
             show_pagenum = true
         end
-        if BD.mirroredUILayout() then
+        if self.content_mirrored then
             col = self.nb_cols - col - 1
         end
         local offset_x = grid_item_outer_h_margin + grid_item_inner_h_margin*col + self.grid_item_width*col
@@ -666,15 +668,27 @@ function PageBrowserWidget:update()
         -- extended_sep_pages = extended_sep_pages,
     }
     self.row[1] = row
+    if self.content_mirrored and not self.row._content_mirror_wrapped then
+        -- Fork: the ribbon follows the document direction while the rest of the widget does not.
+        self.row._content_mirror_wrapped = true
+        local row_paint = self.row.paintTo
+        self.row.paintTo = function(w, bb, x, y)
+            local was_mirrored = BD.mirroredUILayout()
+            if not was_mirrored then BD.invert() end
+            local ok, err = pcall(row_paint, w, bb, x, y)
+            if not was_mirrored then BD.resetInvert() end
+            if not ok then error(err) end
+        end
+    end
 
     local bd_mirrored_left_spacing = 0
-    if BD.mirroredUILayout() and blank_page_slots_after_end > 0 then
+    if self.content_mirrored and blank_page_slots_after_end > 0 then
         bd_mirrored_left_spacing = BookMapRow:getLeftSpacingForNumberOfPageSlots(blank_page_slots_after_end,
                                                                         self.pages_per_row, self.row_width)
                                    + row.pages_frame_border -- (needed, but not sure why it is needed...)
     end
 
-    if BD.mirroredUILayout() then
+    if self.content_mirrored then
         self.view_finder_x = row:getPageX(grid_page_end)
         self.view_finder_w = row:getPageX(grid_page_start, true) - self.view_finder_x
         self.view_finder_x = self.view_finder_x + bd_mirrored_left_spacing
@@ -692,7 +706,7 @@ function PageBrowserWidget:update()
     self.view_finder_row_lines = {}
     for i=1, self.nb_rows - 1 do
         local x
-        if BD.mirroredUILayout() then
+        if self.content_mirrored then
             x = row:getPageX(grid_page_end - i*self.nb_cols) + bd_mirrored_left_spacing - 1
         else
             x = row:getPageX(grid_page_start + i*self.nb_cols) + left_spacing
@@ -853,7 +867,7 @@ function PageBrowserWidget:showTile(grid_idx, page, tile, do_refresh)
             width = self.page_num_width,
             face = self.page_num_font_face,
             line_height = 0, -- no additional line height
-            alignment = BD.mirroredUILayout() and "left" or "right",
+            alignment = self.content_mirrored and "left" or "right",
             alignment_strict = true,
             is_page_num_widget = true, -- so we can clear them in :update()
         }
@@ -866,7 +880,7 @@ function PageBrowserWidget:showTile(grid_idx, page, tile, do_refresh)
         local dy = math.floor(dh/2)
         local offset_y = item_frame.overlap_offset[2] + dy
         local offset_x
-        if BD.mirroredUILayout() then
+        if self.content_mirrored then
             offset_x = item_frame.overlap_offset[1] + self.grid_item_width - dx + Size.padding.small
         else
             offset_x = item_frame.overlap_offset[1] + dx - page_num_widget:getSize().w - Size.padding.small
@@ -1217,7 +1231,6 @@ function PageBrowserWidget:onClose(close_all_parents)
             UIManager:setDirty(self.launcher, "ui")
         end
     else
-        BD.resetInvert()
         -- Remove all thumbnails generated for a different target size than
         -- the last one used (no need to keep old sizes if the user played
         -- with nb_cols/nb_rows, as on next opening, we just need the ones
@@ -1463,7 +1476,8 @@ function PageBrowserWidget:_wrapAroundX(dx)
 end
 
 function PageBrowserWidget:onSwipe(arg, ges)
-    local direction = BD.flipDirectionIfMirroredUILayout(ges.direction)
+    local direction = self.content_mirrored
+        and BD.flipDirectionIfMirroredUILayout(ges.direction) or ges.direction
 
     if direction == "north" or direction == "south" then
         -- Swipe along the screen left edge: increase/decrease nb of thumbnail rows
@@ -1638,7 +1652,9 @@ function PageBrowserWidget:onTap(arg, ges)
     end
     -- If tap on a blank area, handle as prev/next page, so people
     -- not friend with swipe can still move around
-    if BD.flipIfMirroredUILayout(ges.pos.x < Screen:getWidth()/2) then
+    local left_half = ges.pos.x < Screen:getWidth()/2
+    if self.content_mirrored then left_half = not left_half end
+    if left_half then
         self:onScrollPageUp()
     else
         self:onScrollPageDown()

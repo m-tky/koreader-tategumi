@@ -46,10 +46,7 @@ local PageBrowserWidget = FocusManager:extend{
 function PageBrowserWidget:init()
     -- Fork: the rows follow the document direction, but the widget's own chrome (header,
     -- toolbar, page labels) stays in the normal UI direction. Set before anything lays out.
-    local ui_mirrored = BD.mirroredUILayout()
-    -- XOR: the rows follow the book when the book disagrees with the UI, and follow the UI
-    -- otherwise. `a and b or c` would fall back to the UI direction when the book matches it.
-    self.content_mirrored = ui_mirrored ~= self.ui.view:shouldInvertPageProgression()
+    self.content_mirrored = self.ui.view:contentMirrored()
     self.layout = {}
     self.build_focus_layout = Device:hasDPad() and Device:useDPadAsActionKeys()
 
@@ -1467,10 +1464,6 @@ end
 
 function PageBrowserWidget:onSwipe(arg, ges)
     local direction = ges.direction
-    if self.content_mirrored then
-        if direction == "east" then direction = "west"
-        elseif direction == "west" then direction = "east" end
-    end
 
     if direction == "north" or direction == "south" then
         -- Swipe along the screen left edge: increase/decrease nb of thumbnail rows
@@ -1511,8 +1504,9 @@ function PageBrowserWidget:onSwipe(arg, ges)
             end
             return true
         else
-            -- As onScrollPageUp/Down()
+            -- As onScrollPageUp/Down(); this one follows the book, not the UI.
             local rel = direction == "west" and 1 or -1
+            if self.content_mirrored then rel = -rel end
             if self:updateFocusPage(rel*self.nb_grid_items, true) then
                 self:update()
             end

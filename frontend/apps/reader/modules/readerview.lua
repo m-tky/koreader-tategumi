@@ -80,6 +80,9 @@ local ReaderView = OverlapGroup:extend{
 }
 
 function ReaderView:init()
+    -- Layout the UI starts from, before any widget (page browser, book map, TOC) inverts Bidi.
+    -- Content direction is derived from this, so a later inversion cannot flip it.
+    self.ui_mirrored_base = BD.mirroredUILayout()
     self.view_modules = {}
 
     self.state = {
@@ -1059,6 +1062,14 @@ function ReaderView:shouldInvertPageProgression()
         invert = not BD.mirroredUILayout()
     end
     return invert ~= not not self.invert_ui_layout
+end
+
+--- True when the document runs against the UI layout, i.e. when content (page order, the page
+--- browser rows) should be laid out mirrored. Stable while overlays invert Bidi on top of it.
+function ReaderView:contentMirrored()
+    local requested = self.invert_ui_layout or self.inverse_reading_order
+        or (self.document and self.document.hasVerticalContent and self.document:hasVerticalContent())
+    return self.ui_mirrored_base ~= not not requested
 end
 
 function ReaderView:syncProgressBarDirection()

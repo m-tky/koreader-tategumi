@@ -14,6 +14,7 @@ local HorizontalSpan = require("ui/widget/horizontalspan")
 local InfoMessage = require("ui/widget/infomessage")
 local InputContainer = require("ui/widget/container/inputcontainer")
 local LeftContainer = require("ui/widget/container/leftcontainer")
+local RightContainer = require("ui/widget/container/rightcontainer")
 local Menu = require("ui/widget/menu")
 local OverlapGroup = require("ui/widget/overlapgroup")
 local RenderText = require("ui/rendertext")
@@ -56,8 +57,10 @@ local BookMapRow = WidgetContainer:extend{
 --- Direction this row lays itself out in. Callers that mirror only their content (the page
 --- browser) pass it explicitly; everything else keeps following the UI layout.
 function BookMapRow:isMirrored()
-    if self.mirrored ~= nil then return self.mirrored end
-    return BD.mirroredUILayout()
+    -- Freeze the fallback: the global layout can change while the row is on screen (another
+    -- widget inverting it), and layout, painting and hit testing must agree.
+    if self.mirrored == nil then self.mirrored = BD.mirroredUILayout() end
+    return self.mirrored
 end
 
 function BookMapRow:getPageX(page, right_edge)
@@ -301,6 +304,7 @@ function BookMapRow:init()
 
     self.hgroup = HorizontalGroup:new{
         align = "top",
+        allow_mirroring = false, -- the row decides its own direction (see :isMirrored())
     }
 
     if self.left_spacing > 0 then
@@ -325,16 +329,27 @@ function BookMapRow:init()
                 widget,
             }
         end
-        table.insert(self.hgroup, TopContainer:new{
+        local start_cell = TopContainer:new{
             dimen = Geom:new{
                 w = width,
                 h = self.pages_frame_height,
             },
             widget,
-        })
-        table.insert(self.hgroup, HorizontalSpan:new{ width = spacing })
+        }
+        local spacing_span = HorizontalSpan:new{ width = spacing }
+        if _mirroredUI then
+            -- mirrored rows put the start page (and its number) on the right
+            table.insert(self.hgroup, self.pages_frame)
+            table.insert(self.hgroup, spacing_span)
+            table.insert(self.hgroup, start_cell)
+        else
+            table.insert(self.hgroup, start_cell)
+            table.insert(self.hgroup, spacing_span)
+            table.insert(self.hgroup, self.pages_frame)
+        end
+    else
+        table.insert(self.hgroup, self.pages_frame)
     end
-    table.insert(self.hgroup, self.pages_frame)
 
     -- Get hidden flows rectangle ready to be painted gray first as background
     self.background_fillers = {}
@@ -363,11 +378,13 @@ function BookMapRow:init()
         end
     end
 
-    self[1] = LeftContainer:new{ -- needed only for auto UI mirroring
+    local RowContainer = _mirroredUI and RightContainer or LeftContainer
+    self[1] = RowContainer:new{
         dimen = Geom:new{
             w = self.dimen.w,
             h = self.hgroup:getSize().h,
         },
+        allow_mirroring = false, -- placing is done above, from the row direction
         self.hgroup,
     }
 
@@ -1566,6 +1583,14 @@ Long-press on ≡ to switch between current and initial views.
 Any multiswipe will close the book map.]])
     end
     UIManager:show(InfoMessage:new{ text = text })
+end
+
+function BookMapWidget:onCloseWidget()
+    -- Restore the layout however the widget is torn down (close-all, document close).
+    if self._bidi_inversion_owned then
+        BD.resetInvert()
+        self._bidi_inversion_owned = false
+    end
 end
 
 function BookMapWidget:onClose(close_all_parents)

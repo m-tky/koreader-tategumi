@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Combine short letters and numbers"
+msgstr "英数字の自動縦中横"
+
+msgid "Keep short runs of 1–2 ASCII letters or digits horizontal in vertical text, such as 3D, AI, or 12."
+msgstr "縦書きで、3D、AI、12 などの半角英数字1〜2文字を1文字分の幅に横並びで表示します。"

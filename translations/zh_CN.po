@@ -1,0 +1,13 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Combine short letters and numbers"
+msgstr "自动纵中横"
+
+msgid "Keep short runs of 1–2 ASCII letters or digits horizontal in vertical text, such as 3D, AI, or 12."
+msgstr "竖排阅读时，将连续的 1 至 2 个半角英文字母或数字横排在同一个字格内，例如 3D、AI 或 12。"

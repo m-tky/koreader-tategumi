@@ -53,8 +53,15 @@ local BookMapRow = WidgetContainer:extend{
     }
 }
 
+--- Direction this row lays itself out in. Callers that mirror only their content (the page
+--- browser) pass it explicitly; everything else keeps following the UI layout.
+function BookMapRow:isMirrored()
+    if self.mirrored ~= nil then return self.mirrored end
+    return BD.mirroredUILayout()
+end
+
 function BookMapRow:getPageX(page, right_edge)
-    local _mirroredUI = BD.mirroredUILayout()
+    local _mirroredUI = self:isMirrored()
     if right_edge then
         if (not _mirroredUI and page == self.end_page) or
                (_mirroredUI and page == self.start_page) then
@@ -102,7 +109,7 @@ function BookMapRow:getPageAtX(x, at_bounds_if_outside)
     end
     -- Reverse of the computation in :getPageX():
     local slot_idx = math.floor(x / (self.page_slot_width + self.page_slot_extra / self.nb_page_slots))
-    if BD.mirroredUILayout() then
+    if self:isMirrored() then
         return self.end_page - slot_idx
     else
         return self.start_page + slot_idx
@@ -125,7 +132,7 @@ end
 
 function BookMapRow:init()
     self.focus_layout = {}
-    local _mirroredUI = BD.mirroredUILayout()
+    local _mirroredUI = self:isMirrored()
     self.dimen = Geom:new{ x = 0, y = 0, w = self.width, h = self.height }
 
     -- Keep one span_height under baseline (frame bottom border) for indicators (current page, bookmarks)
@@ -692,9 +699,13 @@ local BookMapWidget = FocusManager:extend{
 function BookMapWidget:init()
     self.enable_focus_navigation = Device:hasDPad() and Device:useDPadAsActionKeys()
 
+    -- Remember whether this widget is the one that flipped the global layout, so it can restore it
+    -- however it is closed (the launcher branch used to skip that).
+    local was_mirrored = BD.mirroredUILayout()
     if self.ui.view:shouldInvertPageProgression() then
         BD.invert()
     end
+    self._bidi_inversion_owned = BD.mirroredUILayout() ~= was_mirrored
 
     -- Compute non-settings-dependant sizes and options
     self.dimen = Geom:new{
@@ -1558,6 +1569,10 @@ Any multiswipe will close the book map.]])
 end
 
 function BookMapWidget:onClose(close_all_parents)
+    if self._bidi_inversion_owned then
+        BD.resetInvert()
+        self._bidi_inversion_owned = false
+    end
     -- Close this widget
     logger.dbg("closing BookMapWidget")
     UIManager:close(self)

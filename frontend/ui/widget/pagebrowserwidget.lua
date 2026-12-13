@@ -47,10 +47,11 @@ function PageBrowserWidget:init()
     -- Fork: the rows follow the document direction, but the widget's own chrome (header,
     -- toolbar, page labels) stays in the normal UI direction. Set before anything lays out.
     local ui_mirrored = BD.mirroredUILayout()
-    self.content_mirrored = self.ui.view:shouldInvertPageProgression() and not ui_mirrored
-        or ui_mirrored
+    -- XOR: the rows follow the book when the book disagrees with the UI, and follow the UI
+    -- otherwise. `a and b or c` would fall back to the UI direction when the book matches it.
+    self.content_mirrored = ui_mirrored ~= self.ui.view:shouldInvertPageProgression()
     self.layout = {}
-    self.build_focus_layout = not Device:isTouchDevice() and Device:hasDPad() and Device:useDPadAsActionKeys()
+    self.build_focus_layout = Device:hasDPad() and Device:useDPadAsActionKeys()
 
     -- Compute non-settings-dependant sizes and options
     self.dimen = Geom:new{
@@ -643,6 +644,7 @@ function PageBrowserWidget:update()
 
     local row = BookMapRow:new{
         height = self.row_height,
+        mirrored = self.content_mirrored,
         width = self.row_width,
         show_parent = self,
         left_spacing = left_spacing,
@@ -668,18 +670,6 @@ function PageBrowserWidget:update()
         -- extended_sep_pages = extended_sep_pages,
     }
     self.row[1] = row
-    if self.content_mirrored and not self.row._content_mirror_wrapped then
-        -- Fork: the ribbon follows the document direction while the rest of the widget does not.
-        self.row._content_mirror_wrapped = true
-        local row_paint = self.row.paintTo
-        self.row.paintTo = function(w, bb, x, y)
-            local was_mirrored = BD.mirroredUILayout()
-            if not was_mirrored then BD.invert() end
-            local ok, err = pcall(row_paint, w, bb, x, y)
-            if not was_mirrored then BD.resetInvert() end
-            if not ok then error(err) end
-        end
-    end
 
     local bd_mirrored_left_spacing = 0
     if self.content_mirrored and blank_page_slots_after_end > 0 then
@@ -1476,8 +1466,11 @@ function PageBrowserWidget:_wrapAroundX(dx)
 end
 
 function PageBrowserWidget:onSwipe(arg, ges)
-    local direction = self.content_mirrored
-        and BD.flipDirectionIfMirroredUILayout(ges.direction) or ges.direction
+    local direction = ges.direction
+    if self.content_mirrored then
+        if direction == "east" then direction = "west"
+        elseif direction == "west" then direction = "east" end
+    end
 
     if direction == "north" or direction == "south" then
         -- Swipe along the screen left edge: increase/decrease nb of thumbnail rows

@@ -1,15 +1,16 @@
 describe("HtmlBoxWidget module", function()
-    local HtmlBoxWidget, Geom
+    local HtmlBoxWidget, Geom, Screen
 
     setup(function()
         require("commonrequire")
         HtmlBoxWidget = require("ui/widget/htmlboxwidget")
         Geom = require("ui/geometry")
+        Screen = require("device").screen
     end)
 
     local function new_widget(body)
         local widget = HtmlBoxWidget:new{
-            dimen = Geom:new{ x = 0, y = 0, w = 400, h = 200 },
+            dimen = Geom:new{ x = 0, y = 0, w = Screen:scaleBySize(400), h = Screen:scaleBySize(200) },
         }
         widget:setContent(body, nil, 20)
         return widget

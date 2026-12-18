@@ -77,3 +77,8 @@ msgstr "此字型仍可使用。若標點符號或括號顯示異常，請嘗試
 #: frontend/apps/reader/modules/readerfont.lua:208
 msgid "The book provides embedded fonts. This diagnosis covers the selected font; text may still use a different font."
 msgstr "此書內嵌字型。本診斷僅針對所選字型，內文可能仍會使用其他字型。"
+msgid "Combine short letters and numbers"
+msgstr "英數縱中橫"
+
+msgid "Keep short runs of 1–2 ASCII letters or digits horizontal in vertical text, such as 3D, AI, or 12."
+msgstr "直排閱讀時，讓一至兩個半形英文字母或數字保持正向，並排在一格內，例如 12、AI、3D、5G。"

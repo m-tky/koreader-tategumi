@@ -43,10 +43,23 @@ local PageBrowserWidget = FocusManager:extend{
     launcher = nil,
 }
 
+function PageBrowserWidget:isMirroredForFocus()
+    return self.content_mirrored
+end
+
 function PageBrowserWidget:init()
     -- Fork: the rows follow the document direction, but the widget's own chrome (header,
     -- toolbar, page labels) stays in the normal UI direction. Set before anything lays out.
     self.content_mirrored = self.ui.view:contentMirrored()
+    -- If we were opened from a widget that already inverted Bidi (Book map), take the
+    -- layout back to the UI base for our lifetime and hand the inversion back on close, so our
+    -- own chrome and the bookmark/file menus are not mirrored.
+    self._bidi_borrowed = false
+    if self.ui.view.ui_mirrored_base ~= nil
+            and BD.mirroredUILayout() ~= self.ui.view.ui_mirrored_base then
+        BD.resetInvert()
+        self._bidi_borrowed = true
+    end
     self.layout = {}
     self.build_focus_layout = Device:hasDPad() and Device:useDPadAsActionKeys()
 
@@ -1487,8 +1500,10 @@ function PageBrowserWidget:onSwipe(arg, ges)
         end
     elseif direction == "west" or direction == "east" then
         if ges.pos.y < Screen:getHeight() * 1/8 then
-            -- Swipe along the screen top edge: increase/decrease nb of thumbnail cols
-            local rel = direction == "west" and 1 or -1
+            -- Swipe along the screen top edge: increase/decrease nb of thumbnail cols.
+            -- This is chrome, not page movement, so it follows the UI direction.
+            local ui_direction = BD.flipDirectionIfMirroredUILayout(direction)
+            local rel = ui_direction == "west" and 1 or -1
             if self:updateNbCols(rel, true) then
                 self:updateLayout()
             end
@@ -1499,6 +1514,7 @@ function PageBrowserWidget:onSwipe(arg, ges)
             -- would be nice, as it might be an intuitive naive action on
             -- this area... but well...)
             local rel = direction == "west" and 1 or -1
+            if self.content_mirrored then rel = -rel end
             if self:updateFocusPage(rel*self.pages_per_row, true) then
                 self:update()
             end
@@ -1519,6 +1535,13 @@ function PageBrowserWidget:onSwipe(arg, ges)
         -- a long diagonal swipe may also be used for taking a screenshot,
         -- so let it propagate
         return false
+    end
+end
+
+function PageBrowserWidget:onCloseWidget()
+    if self._bidi_borrowed then
+        self._bidi_borrowed = false
+        BD.invert()
     end
 end
 

@@ -1064,12 +1064,19 @@ function ReaderView:shouldInvertPageProgression()
     return invert ~= not not self.invert_ui_layout
 end
 
---- True when the document runs against the UI layout, i.e. when content (page order, the page
---- browser rows) should be laid out mirrored. Stable while overlays invert Bidi on top of it.
+--- True when the page content (page order, the page browser rows) should be laid out mirrored.
+--- Same rules as :shouldInvertPageProgression(), but evaluated against the UI layout captured at
+--- init, so a widget that inverted Bidi on top (Book map, TOC) cannot change the answer, and an
+--- explicit page-direction override wins over the vertical auto-detection.
 function ReaderView:contentMirrored()
-    local requested = self.invert_ui_layout or self.inverse_reading_order
-        or (self.document and self.document.hasVerticalContent and self.document:hasVerticalContent())
-    return self.ui_mirrored_base ~= not not requested
+    local invert = not not self.inverse_reading_order
+    local is_vertical = self.document and self.document.hasVerticalContent
+                        and self.document:hasVerticalContent()
+    if is_vertical and not self.ui.doc_settings:isTrue("page_direction_user_override") then
+        invert = not self.ui_mirrored_base
+    end
+    local relative = invert ~= not not self.invert_ui_layout
+    return self.ui_mirrored_base ~= relative
 end
 
 function ReaderView:syncProgressBarDirection()

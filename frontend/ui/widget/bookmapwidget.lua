@@ -1614,7 +1614,7 @@ function BookMapWidget:onClose(close_all_parents)
             UIManager:setDirty(self.launcher, "ui")
         end
     else
-        BD.resetInvert()
+        -- (restoring the layout is handled by the ownership check above)
         -- Remove all thumbnails generated for a different target size than
         -- the last one used (no need to keep old sizes if the user played
         -- with nb_cols/nb_rows, as on next opening, we just need the ones

@@ -10,9 +10,9 @@ describe("BookMapRow direction", function()
             start_page = 1,
             end_page = 30,
             nb_page_slots = 30,
-            page_slot_width = 10,
+            page_slot_width = 10, -- unscaled_size_check: ignore (fixed test geometry)
             page_slot_extra = 0,
-            pages_frame_inner_width = 300,
+            pages_frame_inner_width = 300, -- unscaled_size_check: ignore (fixed test geometry)
             pages_frame_offset_x = 0,
         }
         for k, v in pairs(opts) do r[k] = v end

@@ -208,7 +208,7 @@ function FocusManager:onFocusHalfMove(args)
         end
     elseif direction == "left" then
         dx = - math.floor(#row / 2)
-        if BD.mirroredUILayout() then dx = -dx end
+        if self:isMirroredForFocus() then dx = -dx end
         if dx == 0 then
             dx = -1
         elseif dx + x <= 0 then
@@ -216,14 +216,14 @@ function FocusManager:onFocusHalfMove(args)
         end
     elseif direction == "right" then
         dx = math.floor(#row / 2)
-        if BD.mirroredUILayout() then dx = -dx end
+        if self:isMirroredForFocus() then dx = -dx end
         if dx == 0 then
             dx = 1
         elseif dx + x > #row then
             dx = #row - x -- last column
         end
     end
-    if dx ~= 0 and BD.mirroredUILayout() then
+    if dx ~= 0 and self:isMirroredForFocus() then
         -- When in RTL we mirror horizontally the elements/buttons on the screen, however we don't mirror self.layout
         -- therefore we must account for this when moving the focus. Since we're already inverting dx in the FocusMove
         -- method, we need to "unfix" our value here, before calling onFocusMove, where it will be flipped again.
@@ -268,6 +268,12 @@ function FocusManager:onFocusPrevious()
     return self:onFocusMove({dx, dy})
 end
 
+--- Direction the focus layout follows. Widgets whose rows follow the document direction can
+--- override this; everything else keeps the UI direction.
+function FocusManager:isMirroredForFocus()
+    return BD.mirroredUILayout()
+end
+
 function FocusManager:onFocusMove(args)
     if not self.layout then -- allow parent focus manager to handle the event
         return false
@@ -275,7 +281,7 @@ function FocusManager:onFocusMove(args)
     local dx, dy = unpack(args)
 
     -- Flip horizontal direction in RTL mode
-    if dx ~= 0 and BD.mirroredUILayout() then
+    if dx ~= 0 and self:isMirroredForFocus() then
         -- When in RTL we mirror horizontally the elements/buttons on the screen, however we don't mirror self.layout
         -- therefore we must account for this when moving the focus.
         dx = -dx

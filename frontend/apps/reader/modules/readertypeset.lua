@@ -29,6 +29,10 @@ html, body {
 }
 ]]
 
+local AUTO_TCY_CSS = [[
+html, body { -cr-hint: auto-tcy; }
+]]
+
 function ReaderTypeset:init()
     self.ui.menu:registerToMainMenu(self)
 end
@@ -46,6 +50,7 @@ function ReaderTypeset:onReadSettings(config)
         self.css = self.ui.document.default_css
     end
     self.vertical_reading = config:isTrue("vertical_reading")
+    self.vertical_auto_tcy = config:isTrue("vertical_auto_tcy")
     local tweaks_css = self:getAppendedStyleSheet()
     self.ui.document:setStyleSheet(self.css, tweaks_css)
 
@@ -125,9 +130,22 @@ end
 function ReaderTypeset:getAppendedStyleSheet()
     local tweaks_css = self.ui.styletweak:getCssText() or ""
     if self.vertical_reading then
-        return tweaks_css .. "\n" .. VERTICAL_READING_CSS
+        tweaks_css = tweaks_css .. "\n" .. VERTICAL_READING_CSS
+        if self.vertical_auto_tcy then
+            tweaks_css = tweaks_css .. "\n" .. AUTO_TCY_CSS
+        end
     end
     return tweaks_css
+end
+
+function ReaderTypeset:onToggleVerticalAutoTcy(toggle)
+    if toggle == nil then
+        toggle = not self.vertical_auto_tcy
+    end
+    self.vertical_auto_tcy = toggle
+    self.ui.doc_settings:saveSetting("vertical_auto_tcy", toggle or nil)
+    self:onApplyStyleSheet()
+    return true
 end
 
 function ReaderTypeset:onToggleVerticalReading(toggle)
@@ -501,6 +519,15 @@ function ReaderTypeset:addToMainMenu(menu_items)
                 self:onToggleVerticalReading()
             end,
             help_text = _("Read vertically from right to left. Books styled for horizontal reading may not lay out as expected."),
+        })
+        table.insert(document_settings.sub_item_table, {
+            text = _("Combine short letters and numbers"),
+            checked_func = function() return self.vertical_reading and self.vertical_auto_tcy end,
+            enabled_func = function() return self.vertical_reading end,
+            callback = function()
+                self:onToggleVerticalAutoTcy()
+            end,
+            help_text = _("Keep short runs of 1–2 ASCII letters or digits horizontal in vertical text, such as 3D, AI, or 12."),
         })
     end
 end

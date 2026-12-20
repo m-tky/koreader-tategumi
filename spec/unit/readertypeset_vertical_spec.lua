@@ -35,6 +35,57 @@ describe("ReaderTypeset vertical reading", function()
         assert.are.equal("body { font-family: serif; }", typeset:getAppendedStyleSheet())
     end)
 
+    it("adds auto-tcy hint only when vertical reading and its option are enabled", function()
+        local typeset = new_typeset("")
+        typeset.vertical_reading = true
+        typeset.vertical_auto_tcy = true
+        assert.is_truthy(typeset:getAppendedStyleSheet():find("%-cr%-hint: auto%-tcy;"))
+
+        typeset.vertical_auto_tcy = false
+        assert.is_nil(typeset:getAppendedStyleSheet():find("%-cr%-hint: auto%-tcy;"))
+
+        typeset.vertical_auto_tcy = true
+        typeset.vertical_reading = false
+        assert.are.equal("", typeset:getAppendedStyleSheet())
+    end)
+
+    it("adds a dependent auto-tcy menu toggle and persists opt-in", function()
+        local typeset = new_typeset("")
+        typeset.vertical_reading = true
+        typeset.vertical_auto_tcy = true
+        local saved_setting
+        local applied = 0
+        typeset.ui.doc_settings = {
+            saveSetting = function(_, key, value) saved_setting = { key, value } end,
+        }
+        typeset.ui.document = { setStyleSheet = function() applied = applied + 1 end }
+        typeset.onApplyStyleSheet = function(self)
+            self.ui.document:setStyleSheet()
+        end
+        local menu_items = { document_settings = { sub_item_table = {} } }
+        typeset:addToMainMenu(menu_items)
+
+        local item = menu_items.document_settings.sub_item_table[2]
+        assert.are.equal("Combine short letters and numbers", item.text)
+        assert.is_true(item.enabled_func())
+        assert.is_true(item.checked_func())
+        item.callback()
+        assert.are.same({ "vertical_auto_tcy", nil }, saved_setting)
+        assert.is_false(typeset.vertical_auto_tcy)
+        assert.is_false(item.checked_func())
+        assert.are.equal(1, applied)
+
+        item.callback()
+        assert.are.same({ "vertical_auto_tcy", true }, saved_setting)
+        assert.is_true(typeset.vertical_auto_tcy)
+        assert.is_true(item.checked_func())
+        assert.are.equal(2, applied)
+
+        typeset.vertical_reading = false
+        assert.is_false(item.enabled_func())
+        assert.is_false(item.checked_func())
+    end)
+
     it("adds the toggle under Document settings", function()
         local typeset = new_typeset("")
         local menu_items = {
@@ -43,7 +94,7 @@ describe("ReaderTypeset vertical reading", function()
 
         typeset:addToMainMenu(menu_items)
 
-        assert.are.equal(1, #menu_items.document_settings.sub_item_table)
+        assert.are.equal(2, #menu_items.document_settings.sub_item_table)
         assert.are.equal("Vertical reading", menu_items.document_settings.sub_item_table[1].text)
         assert.is_truthy(menu_items.document_settings.sub_item_table[1].help_text:find("horizontal reading", 1, true))
     end)

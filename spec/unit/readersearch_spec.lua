@@ -119,6 +119,36 @@ describe("Readersearch module", function()
             end
             assert.are.equal(13, count)
         end)
+        it("should reverse result arrows and update their bounds in inverse reading order", function()
+            local UIManager = require("ui/uimanager")
+            local results = doc:findAllText("Verona", true, 5, 5000, false, 0)
+            local count = #results
+            assert.is_true(count > 2)
+
+            local view = readerui.view
+            local inverse, invert_layout, mirrored = view.inverse_reading_order, view.invert_ui_layout, search.mirrored_ui
+            view.inverse_reading_order, view.invert_ui_layout, search.mirrored_ui = true, false, false
+            search.result_menu = { item_table = results }
+            search:gotoResultsItem(1)
+            local dialog = UIManager:getTopmostVisibleWidget()
+            local left, counter, right = dialog.buttons[1][3], dialog.buttons[1][4], dialog.buttons[1][5]
+
+            assert.is_true(left.enabled_func())
+            assert.is_false(right.enabled_func())
+            left.callback()
+            assert.are.equal("2 / " .. count, counter.text_func())
+            left.hold_callback()
+            assert.are.equal(count .. " / " .. count, counter.text_func())
+            assert.is_false(left.enabled_func())
+            assert.is_true(right.enabled_func())
+            right.hold_callback()
+            assert.are.equal("1 / " .. count, counter.text_func())
+            assert.is_false(right.enabled_func())
+
+            dialog:onClose()
+            search.result_menu = nil
+            view.inverse_reading_order, view.invert_ui_layout, search.mirrored_ui = inverse, invert_layout, mirrored
+        end)
     end)
 
     describe("search API for PDF documents", function()

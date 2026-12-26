@@ -90,6 +90,60 @@ jobs:
 
       # Setup. {{{
 
+      # Wether our Aarch64 runner support running ARMhf binaries is random
+      # (owing to Github dropping support for ARM32? [1]), so we try running
+      # a minimal static ELF binary, and in case of failure setup QEMU in the
+      # next step.
+      # [1]: https://blog.github.com/changelog/2026-11-12-actions-for-arm32-linux-windows-retirement/)
+      - name: ARM support check
+        id: arm-support-check
+        if: matrix.image != '' && matrix.platform == 'linux/arm/v7'
+        shell: bash
+        run: |
+          xxd -r - tinyarm <<'EOF'
+          00000000: 7f45 4c46 0101 0100 0000 0000 0000 0000
+          00000010: 0200 2800 0100 0000 0080 0000 3400 0000
+          00000020: 5c10 0000 0002 0005 3400 2000 0100 2800
+          00000030: 0600 0500 0100 0000 0010 0000 0080 0000
+          00000040: 0080 0000 0c00 0000 0c00 0000 0500 0000
+          00000050: 0010 0000 0000 0000 0000 0000 0000 0000
+          00000060: 0000 0000 0000 0000 0000 0000 0000 0000
+          *
+          00001000: 0000 a0e3 0170 a0e3 0000 00ef 4119 0000
+          00001010: 0061 6561 6269 0001 0f00 0000 0534 5400
+          00001020: 0602 0801 0901 002e 7368 7374 7274 6162
+          00001030: 002e 7465 7874 002e 7065 7273 6973 7465
+          00001040: 6e74 002e 6e6f 696e 6974 002e 4152 4d2e
+          00001050: 6174 7472 6962 7574 6573 0000 0000 0000
+          00001060: 0000 0000 0000 0000 0000 0000 0000 0000
+          00001070: 0000 0000 0000 0000 0000 0000 0000 0000
+          00001080: 0000 0000 0b00 0000 0100 0000 0600 0000
+          00001090: 0080 0000 0010 0000 0c00 0000 0000 0000
+          000010a0: 0000 0000 0400 0000 0000 0000 1100 0000
+          000010b0: 0100 0000 0300 0000 0c90 0000 0c10 0000
+          000010c0: 0000 0000 0000 0000 0000 0000 0400 0000
+          000010d0: 0000 0000 1d00 0000 0800 0000 0300 0000
+          000010e0: 0c90 0000 0000 0000 0000 0000 0000 0000
+          000010f0: 0000 0000 0400 0000 0000 0000 2500 0000
+          00001100: 0300 0070 0000 0000 0000 0000 0c10 0000
+          00001110: 1a00 0000 0000 0000 0000 0000 0100 0000
+          00001120: 0000 0000 0100 0000 0300 0000 0000 0000
+          00001130: 0000 0000 2610 0000 3500 0000 0000 0000
+          00001140: 0000 0000 0100 0000 0000 0000
+          EOF
+          chmod +x tinyarm
+          unsupported=''
+          if ! ./tinyarm; then
+            unsupported=1
+          fi
+          printf '%s\n' "unsupported=${unsupported}" >>"${GITHUB_OUTPUT}"
+
+      - name: Setup QEMU ARM support
+        if: steps.arm-support-check.outputs.unsupported != ''
+        uses: docker/setup-qemu-action@v4.4.0
+        with:
+          platforms: arm
+
       - name: Setup Python (macOS)
         if: runner.os == 'macOS'
         uses: actions/setup-python@v7.0.0
@@ -102,6 +156,7 @@ jobs:
         env:
           CCACHE_VERSION: '4.14'
           NINJATRACING_VERSION: '084212eaf68f25c70579958a2ed67fb4ec2a9ca4'
+          MACPORTS_VERSION: '2.12.7'
         run: |
           . ./.ci/common.sh
           # python packages
@@ -111,7 +166,17 @@ jobs:
           run unzip -j ninjatracing.zip '*/ninjatracing'
           run install -m755 ninjatracing /usr/local/bin/
           run rm ninjatracing*
-          # brew packages
+          # macports
+          case '${{ matrix.runs-on }}' in
+            macos-15*) MACPORTS_FLAVOR='15-Sequoia' ;;
+            macos-26*) MACPORTS_FLAVOR='26-Tahoe' ;;
+            *) die 'unsupported macOS version: ${{ matrix.runs-on }}' ;;
+          esac
+          run wget -qO macports.pkg "https://github.com/macports/macports-base/releases/download/v${MACPORTS_VERSION}/MacPorts-${MACPORTS_VERSION}-${MACPORTS_FLAVOR}.pkg"
+          run sudo installer -pkg macports.pkg -target /
+          run export PATH="/opt/local/bin:$PATH"
+          run printf '%s\n' /opt/local/sbin /opt/local/bin /opt/local/libexec/gnubin >>"${GITHUB_PATH}"
+          # macports packages
           packages=(
               autoconf
               automake
@@ -119,27 +184,16 @@ jobs:
               binutils
               coreutils
               findutils
+              flock
+              gmake
               libtool
-              make
               nasm
               ninja
-              pkg-config
+              pkgconf
               util-linux
           )
-          # Don't auto-update.
-          run export HOMEBREW_NO_AUTO_UPDATE=1
-          # Don't upgrade already installed formulas.
-          run export HOMEBREW_NO_INSTALL_UPGRADE=1
-          # Remove some installed packages to prevent brew
-          # from attempting (and failing) to upgrade them.
-          run brew uninstall gradle maven
-          run brew install --formula --overwrite --quiet "${packages[@]}"
-          brew_paths=(
-              "$(brew --prefix)/opt/findutils/libexec/gnubin"
-              "$(brew --prefix)/opt/make/libexec/gnubin"
-              "$(brew --prefix)/opt/util-linux/bin"
-          )
-          run printf '%s\n' "${brew_paths[@]}" >>"${GITHUB_PATH}"
+          run sudo port install "${packages[@]}"
+          run bash --version
           # ccache
           run wget -qO ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}-darwin.tar.gz"
           run tar xf ccache.tar.gz -C /usr/local/bin --strip-components=1 "ccache-${CCACHE_VERSION}-darwin/ccache"
